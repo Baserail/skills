@@ -1,0 +1,53 @@
+# Baserail skills for AI coding assistants
+
+[Agent Skills](https://agentskills.io) that teach AI assistants (Claude
+Code, OpenCode, Codex, Cursor and other skills-compatible clients) to use
+[Baserail](https://baserail.dev) — managed PostgreSQL and object storage —
+safely: through the Baserail MCP server or the `brctl` CLI, with human
+approval gates for anything that changes a real database.
+
+## Install
+
+With the [skills.sh](https://skills.sh) installer (auto-detects your
+agents):
+
+```bash
+npx skills add Baserail/skills
+```
+
+Or by hand — copy a skill directory into your agent's skills folder:
+
+| Agent | User skills directory | Project skills directory |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| OpenCode | `~/.config/opencode/skills/` | `.opencode/skills/` |
+| Other skills-compatible agents | your agent's skills directory | your agent's project skills directory |
+
+## Skills in this repo
+
+| Skill | What it covers |
+| --- | --- |
+| [`baserail`](skills/baserail/SKILL.md) | Core workflow: connect (MCP or brctl), discover databases, read-only SQL, schema/health/insights/logs/metrics, backups & restore drills, schema-change proposals (tried on a copy, approved by a person), buckets, token scopes and safety rules. Includes a [tool↔command map](skills/baserail/references/cli-commands.md). |
+| [`baserail-previews`](skills/baserail-previews/SKILL.md) | Per-pull-request preview (branch) databases: idempotent create by key, ready polling, fetching preview credentials the right way, GitHub Actions setup with [`Baserail/github-action`](https://github.com/Baserail/github-action), isolation checks, expiry/sleep/cleanup, and scope troubleshooting. |
+
+## Prerequisites
+
+- Baserail MCP: add `https://mcp.baserail.dev` in your client (OAuth
+  sign-in), or use `brctl mcp` over stdio after `brctl mcp login`.
+- `brctl` (for terminal/CI work): `brew install baserail/tap/brctl`, or
+  the install script from [Baserail/cli](https://github.com/Baserail/cli),
+  signed in with an API token from **Account → API tokens**.
+
+The skills only teach; they grant nothing. Tools and commands remain
+filtered by your token's scopes, and changes still wait for your
+approval in the Baserail console.
+
+## Development
+
+```bash
+python3 scripts/validate_skills.py   # frontmatter + structure checks (CI runs this)
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
