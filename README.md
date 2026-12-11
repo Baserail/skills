@@ -2,9 +2,11 @@
 
 [Agent Skills](https://agentskills.io) that teach AI assistants (Claude
 Code, OpenCode, Codex, Cursor and other skills-compatible clients) to use
-[Baserail](https://baserail.dev) — managed PostgreSQL and object storage —
-safely: through the Baserail MCP server or the `brctl` CLI, with human
-approval gates for anything that changes a real database.
+[Baserail](https://baserail.dev) — projects and environments that deploy
+apps (by container image or build from Git, including PR preview
+environments), managed PostgreSQL, and object storage — safely: through
+the Baserail MCP server or the `brctl` CLI, with human approval gates
+for anything that changes a real database or deployment.
 
 ## Install
 
@@ -27,8 +29,8 @@ Or by hand — copy a skill directory into your agent's skills folder:
 
 | Skill | What it covers |
 | --- | --- |
-| [`baserail`](skills/baserail/SKILL.md) | Core workflow: connect (MCP or brctl), discover databases, read-only SQL, schema/health/insights/logs/metrics, backups & restore drills, schema-change proposals (tried on a copy, approved by a person), buckets, token scopes and safety rules. Includes a [tool↔command map](skills/baserail/references/cli-commands.md). |
-| [`baserail-previews`](skills/baserail-previews/SKILL.md) | Per-pull-request preview (branch) databases: idempotent create by key, ready polling, fetching preview credentials the right way, GitHub Actions setup with [`Baserail/github-action`](https://github.com/Baserail/github-action), isolation checks, expiry/sleep/cleanup, and scope troubleshooting. |
+| [`baserail`](skills/baserail/SKILL.md) | Core workflow: connect (MCP or brctl), then team → project → environment → deployment (by image or Git build; `web`/`static`/`worker`/`mcp`, custom resources, layered env vars), databases, read-only SQL, schema/health/insights/logs/metrics, backups & restore drills, schema-change proposals (tried on a copy, approved by a person), buckets, token scopes and safety rules. Includes a [tool↔command map](skills/baserail/references/cli-commands.md). |
+| [`baserail-previews`](skills/baserail-previews/SKILL.md) | The two PR previews, kept apart: preview *databases* (per-PR PostgreSQL copies: idempotent create by key, ready polling, preview credentials the right way, GitHub Actions setup with [`Baserail/github-action`](https://github.com/Baserail/github-action), isolation checks, expiry/sleep/cleanup) and PR preview *environments* (deployments in ephemeral environments, auto-created on PR open when a deployment tracks the repo, commented on the PR, torn down on close). |
 
 ## Prerequisites
 
