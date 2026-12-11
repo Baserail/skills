@@ -45,10 +45,13 @@ your version), so those rows read "—" and mean MCP or the console.
 | `createSandbox` / `runSandboxSQL` | `brctl sandbox` (+ `sandbox list/url/delete/keep`) | throwaway, 72h; sandbox SQL via MCP only |
 
 Never exposed via MCP (by design): connection strings/passwords,
-bucket secrets, API-token management, billing payments,
+bucket secrets, API-token management,
 approve/reject of pending actions or proposals, Ask actions, GitHub App
 linkage (claim/unlink is a signed-in console settings action), and the
 streaming deployment/build log feeds (`deploymentLogs`/`buildLogs` are
 SSE endpoints — follow status via `getDeployment`/`getBuild` and open
 the console for live logs).
-Use `brctl` (locally) or the console for those.
+Use `brctl` (locally) or the console for those. Billing is console-only
+on both surfaces: `brctl` has no billing, balance, top-up or pricing
+commands (`brctl bucket usage` shows sizes and folders, not charges),
+so send the user to the console for anything billing.
