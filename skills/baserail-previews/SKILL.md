@@ -2,7 +2,7 @@
 name: baserail-previews
 description: Baserail has two different PR previews — preview databases (per-pull-request PostgreSQL copies via the previews API, brctl db preview, or the Baserail GitHub Action, for CI tests and migrations) and PR preview environments (ephemeral environments running a deployment built from the PR head, auto-created on PR open when a deployment tracks the repo, commented on the PR, torn down on close). Use when setting up either, telling them apart, testing a schema change on a copy, or troubleshooting preview creation, credentials, scopes, expiry or cleanup.
 license: MIT
-compatibility: Requires a Baserail API token (for CI/brctl) or MCP connection with the change/manage/data scopes as noted, and source-database access. Preview copies are real databases billed per plan while awake; they expire and sleep automatically.
+compatibility: Requires a Baserail API token (for CI/brctl) or MCP connection with the change/data scopes as noted, and source-database access. Preview copies are real databases billed per plan while awake; they expire and sleep automatically.
 ---
 
 # Baserail previews: databases vs environments
@@ -132,7 +132,7 @@ connection string through the **source** preview endpoint:
 
 Do **not** use `GET /databases/{preview-id}/credentials` with a
 source-scoped token — it 403s ("limited to particular databases").
-Required token scopes: `change` (create), `manage` (delete), `data`
+Required token scopes: `change` (create and delete), `data`
 (credentials). A preview key is lowercase letters/digits/hyphens,
 ≤20 chars (`pr-142` by convention; the Action/brctl derive it from the
 PR event).
@@ -162,7 +162,7 @@ PR event).
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | 401 token isn't valid | Revoked/expired/mistyped token in the secret | New token (Account → API tokens, CI kind); update the secret |
-| 403 doesn't have the change scope | Token lacks essentials for create | Recreate token with `change` (+ `manage` to delete, `data` for credentials) |
+| 403 doesn't have the change scope | Token lacks essentials for create | Recreate token with `change` (delete included) + `data` for credentials |
 | 403 limited to particular databases | Fetched credentials by preview id with a source-only token | Use the source preview-credentials endpoint (`brctl db preview url`) |
 | 403 doesn't have the data scope | Credentials fetch without `data` | Add `data` scope to the token |
 | Stuck `provisioning` | Copy restore still running (~1-2 min typical) | Poll `getPreview`/`db preview list`; `--wait` handles this |
