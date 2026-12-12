@@ -6,18 +6,29 @@ interface the environment already has — permissions and audit logging
 ("via MCP") apply either way. Full command help: `brctl --help`,
 `brctl db <command> --help`, and <https://baserail.dev/docs/cli>.
 
-Project/environment/deployment/build operations are MCP tools; current
-`brctl` builds expose no commands for them (check `brctl --help` for
-your version), so those rows read "—" and mean MCP or the console.
+Project, environment and deployment commands are in `brctl` 0.2.0 and
+later; on an older brctl those rows mean MCP or the console. `brctl`
+takes names and works in the project and environment saved by
+`brctl project use` / `brctl env use` (or `--project` / `--environment`).
 
 | MCP tool | brctl | Notes |
 | --- | --- | --- |
 | `listTeams` / `getTeam` | `brctl teams` | — |
-| `listProjects` / `getProject` / `createProject` / `deleteProject` | — | a project groups a team's deployments; `createDatabase` needs a `projectId` |
-| `listEnvironments` / `getEnvironment` / `createEnvironment` / `cloneEnvironment` / `updateEnvironment` / `deleteEnvironment` / `provisionEnvironment` | — | create/clone can provision the environment's database (fresh or branched) and/or bucket |
-| `getProjectEnv` / `updateProjectEnv` / `getEnvironmentEnv` / `updateEnvironmentEnv` | — | env layers project < environment < deployment; scoped writes replace the layer's whole set, secrets masked |
-| `listDeployments` / `getDeployment` / `createDeployment` / `updateDeployment` / `deleteDeployment` | — | types `web`/`static`/`worker`/`mcp`; custom CPU/memory resources are all four fields or none |
-| `listBuilds` / `getBuild` / `createBuild` | — | build from Git; without `deploymentId` a `deployment` spec is required and starts imageless |
+| `listProjects` / `getProject` / `createProject` / `updateProject` / `deleteProject` | `brctl project list/show/create/spend-cap/delete`, `brctl project use NAME` | a project groups a team's deployments; `createDatabase` needs a `projectId` |
+| `listEnvironments` / `getEnvironment` / `createEnvironment` / `cloneEnvironment` / `updateEnvironment` / `deleteEnvironment` / `provisionEnvironment` | `brctl env list/create/clone/rename/delete/retry`, `brctl env use NAME` | create/clone can provision the environment's database (fresh or branched) and/or bucket |
+| `diffEnvironments` / `promoteEnvironment` | `brctl env diff A B` / `brctl env promote A B [--dry-run]` | secrets compared, never shown |
+| `getProjectEnv` / `updateProjectEnv` / `getEnvironmentEnv` / `updateEnvironmentEnv` | `brctl project vars` / `brctl env vars` (`list`, `set K=V`, `unset K`) | env layers project < environment < deployment; scoped writes replace the layer's whole set (brctl merges for you), secrets masked |
+| `listDeployments` / `getDeployment` / `createDeployment` / `updateDeployment` / `deleteDeployment` | `brctl deploy list/show/create/update/delete` (`--internal`, `--var K=V`) | types `web`/`static`/`worker`/`mcp`; custom CPU/memory resources are all four fields or none |
+| `restartDeployment` / `rollbackDeployment` | `brctl deploy restart NAME` / `brctl deploy rollback NAME [--build ID]` | — |
+| `listBuilds` / `getBuild` / `createBuild` | `brctl deploy builds NAME` / `brctl deploy build NAME --repo URL [--wait]` | build from Git; without `deploymentId` a `deployment` spec is required and starts imageless |
+| `getDeploymentLogTail` / `getBuildLogTail` | `brctl deploy logs NAME` / `brctl deploy build-logs NAME BUILD` | recent lines; the live SSE streams aren't tools |
+| `createDeploymentLink` / `listDeploymentLinks` / `deleteLink` | `brctl deploy link NAME --database DB` / `deploy links` / `deploy unlink` | variables that stay current; `createEnvironmentLink` (MCP) links a whole environment |
+| `listDeploymentDomains` / `addDeploymentDomain` / `retryDeploymentDomain` / `removeDeploymentDomain` | `brctl deploy domains/domain-add/domain-check/domain-remove NAME DOMAIN` | the answer names the CNAME and TXT records to create |
+| `listTeamDomains` | `brctl domains` | every custom domain in the team |
+| `createPreviewEnvironment` / `deletePreviewEnvironment` | `brctl env preview-up DEPLOYMENT --pr N --branch B` / `env preview-down` | from CI other than the GitHub webhook |
+| `observeLogs` | `brctl logs [--since 1h] [--source S] [--problems]` | databases, deployments and builds in one list |
+| `observeTraces` / `observeTrace` | `brctl traces` / `brctl trace ID` | OTLP traces |
+| `listUptimeMonitors` / `createUptimeMonitor` / `updateUptimeMonitor` | `brctl uptime list/create/update [--accept success\|responding\|exact]` | `responding`: any answer below 500 counts as up |
 | `listDatabases` / `getDatabase` | `brctl db list` / `db show NAME` | by name or id |
 | `createDatabase` | `brctl db create NAME --plan … --allow …` | `--wait` prints the connection string; needs a `projectId` via MCP |
 | `describeSchema` | `brctl db schema NAME` | `--json` adds columns/indexes |
@@ -46,12 +57,16 @@ your version), so those rows read "—" and mean MCP or the console.
 
 Never exposed via MCP (by design): connection strings/passwords,
 bucket secrets, API-token management,
-approve/reject of pending actions or proposals, Ask actions, GitHub App
+approve/reject of pending actions or proposals, Dispatch (questions,
+threads, its actions) and the team's own model keys, GitHub App
 linkage (claim/unlink is a signed-in console settings action), and the
 streaming deployment/build log feeds (`deploymentLogs`/`buildLogs` are
 SSE endpoints — follow status via `getDeployment`/`getBuild` and open
 the console for live logs).
-Use `brctl` (locally) or the console for those. Billing is console-only
-on both surfaces: `brctl` has no billing, balance, top-up or pricing
-commands (`brctl bucket usage` shows sizes and folders, not charges),
-so send the user to the console for anything billing.
+Use `brctl` (locally) or the console for those; Dispatch, model keys and
+GitHub linkage are console-only (no token reaches them). Billing is
+console-only for agents: there are no billing MCP tools, and although
+`brctl` has `billing`, `prices` and `topup` commands for a person at a
+terminal, an agent shouldn't run them (a top-up moves money). Send the
+user to the console for anything billing. `brctl currencies` (no sign-in)
+only lists each currency's smallest and largest top-up.

@@ -1,6 +1,6 @@
 ---
 name: baserail
-description: Use Baserail projects, environments, deployments, managed PostgreSQL and buckets safely via the Baserail MCP server or the brctl CLI — projects and environments (layered env vars), deployments by image or builds from Git (web/static/worker/mcp types, custom resources), PR preview environments, databases, read-only SQL, schema/health/insights/logs/metrics, backups and restore drills, schema-change proposals, preview databases, and buckets. Use whenever the user mentions Baserail, brctl, a project, environment, deployment or build, or asks to deploy, inspect, query, monitor, back up, or change one.
+description: Use Baserail projects, environments, deployments, managed PostgreSQL and buckets safely via the Baserail MCP server or the brctl CLI — projects and environments (switching, layered env vars, diff and promote), deployments by image or builds from Git (web/static/worker/mcp types, custom resources, internal-only with private names, custom domains), unified logs and traces, uptime monitors, PR preview environments, databases, read-only SQL, schema/health/insights/logs/metrics, backups and restore drills, schema-change proposals, preview databases, and buckets. Use whenever the user mentions Baserail, brctl, a project, environment, deployment or build, or asks to deploy, inspect, query, monitor, back up, or change one.
 license: MIT
 compatibility: Requires the Baserail MCP server (https://mcp.baserail.dev) connected in the agent client, or brctl signed in with an API token. Available tools/commands are filtered by the token's scopes and limits; whether a change waits for a person depends on the token's permission mode (see Safety rules).
 ---
@@ -134,15 +134,77 @@ deployments answer at `https://<slug>.ng-abj-1.baserail.app` (e.g.
   *databases*, though a preview environment may provision its own
   branched database and bucket.
 - `deleteDeployment` stops a deployment and its address goes away.
-- **Live logs are not an MCP tool**: the deployment/build log endpoints
-  stream (SSE), so MCP exposes no equivalent. Follow a deployment or
-  build with `getDeployment`/`listBuilds`/`getBuild` status and error
-  fields, and open the console for the live log stream. Don't invent a
-  `deploymentLogs` MCP call.
+- **Live log streams are not MCP tools**: `deploymentLogs` and
+  `buildLogs` stream (SSE) and never end by themselves. Read recent
+  lines with `getDeploymentLogTail` / `getBuildLogTail`, and search with
+  `observeLogs` (below). Follow status with `getDeployment` / `getBuild`.
 
-Current `brctl` builds expose no project/environment/deployment/build
-commands (check `brctl --help` for your version) — use MCP or the console
-for those, and `brctl` for databases/buckets as below.
+`brctl` 0.2.0 and later has the same through `brctl project`, `brctl
+env` and `brctl deploy` (older builds had none: check `brctl version`).
+`brctl project use NAME` and `brctl env use NAME` save a project and an
+environment, like the console's switcher: new databases, buckets and
+deployments then go there. `--project NAME` and `--environment NAME`
+pick others for one command.
+
+## Private networking and custom domains
+
+- **Internal-only**: `createDeployment`/`updateDeployment` with
+  `internalOnly: true` (`brctl deploy create NAME --image I --internal`)
+  gives a deployment no public address and no custom domains. Only
+  deployments in the same project and environment reach it, at its
+  private name `<deployment>.<environment>.<project>.<team>.baserail.internal`
+  (inside the same environment, its slug alone resolves). Use it for
+  APIs and workers that only the project's own apps call. `url` is empty
+  for these: that's expected, not a failure.
+- **Linking a database or bucket**: `createDeploymentLink` (one
+  deployment) or `createEnvironmentLink` (every deployment in an
+  environment) give it `DATABASE_URL` and `PG*`, or `S3_*` and `AWS_*`,
+  that stay current when a password rotates, and private access by name.
+  `brctl deploy link NAME --database DB`.
+- **Custom domains**: `addDeploymentDomain` (`brctl deploy domain-add
+  NAME DOMAIN`) answers with a CNAME target and a TXT name and value. The
+  person creates both records at their DNS provider; Baserail checks
+  every few minutes and issues a certificate once they're right.
+  `retryDeploymentDomain` (`brctl deploy domain-check`) checks now, and
+  `listTeamDomains` (`brctl domains`) lists every domain in the team.
+  Internal-only deployments can't have one.
+- **Comparing and promoting environments**: `diffEnvironments` shows
+  which variables differ (secrets are compared, never shown);
+  `promoteEnvironment` with `dryRun: true` previews copying one
+  environment's variables onto another, and without it does it (and
+  redeploys there). `brctl env diff A B`, `brctl env promote A B
+  --dry-run`.
+
+## Logs, traces and uptime
+
+- **Unified logs**: `observeLogs` (`brctl logs`) searches the team's
+  database, deployment and build logs in one list, newest first, by
+  `window` (5m to 30d), `source` (a database name, deployment slug or
+  build id), `kind`, `level` (`problems`, `slow`) and `query` text.
+  `getDeploymentLogTail` and `getBuildLogTail` (`brctl deploy logs`,
+  `brctl deploy build-logs`) give one deployment's or build's recent
+  lines.
+- **Traces**: a deployment sends them by OTLP: set
+  `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.baserail-logs.svc.cluster.local:4318`
+  and `OTEL_SERVICE_NAME` in its variables (docs: Observe → Traces). `observeTraces` (`brctl traces`) lists them by
+  service, operation, window and minimum duration; `observeTrace`
+  (`brctl trace ID`) gives one trace's spans.
+- **Uptime monitors**: `createUptimeMonitor` / `updateUptimeMonitor`
+  (`brctl uptime create NAME --target URL`). `accept` is what counts as
+  up: `success` (any 2xx or 3xx, the default), `responding` (any answer
+  below 500, for an address that needs a sign-in and answers 401 or 403)
+  or `exact` (only `expectedStatus`). A monitor that's down on a 401 from
+  a protected address usually needs `accept: responding`, not a fix to
+  the app.
+
+## Dispatch and model keys
+
+Dispatch (the console's assistant: questions, threads, Standard and Fast
+models) and the team's own model keys (Anthropic, OpenAI, Google,
+OpenCode) need a person signed in to the console. No API or MCP token
+reaches them, so there are no tools or `brctl` commands for them. Send
+the user to Dispatch in the console, and never ask them to paste a model
+key into chat.
 
 ## Reading a database
 
@@ -243,7 +305,12 @@ locally and keep them out of transcripts.
 | `createDatabase` refuses / needs a project | No `projectId` given | `listProjects` first; `createProject` if the team has none |
 | 422 on custom resources | Only some of the four resource fields set | Send all four together, or none for the size preset |
 | Deployment stuck `provisioning`, empty image | First Git build still running (new deployments start imageless) | Poll `getBuild`; check its `error` if `failed` |
-| Build clone fails on a private repo | Team hasn't linked the GitHub App installation for that owner, or it isn't claimed | A person links it in console settings (not an MCP tool), then rebuild; public repos need no linkage |
-| No such MCP tool for deployment/build logs | Log streams are SSE HTTP endpoints, not MCP tools | Use `getDeployment`/`getBuild` status + errors; live logs in the console |
+| Build clone fails on a private repo | Team hasn't linked the GitHub App installation for that owner, or it isn't claimed | A person connects GitHub on the team's page in the console (not an MCP tool), then rebuild; public repos need no linkage |
+| No such MCP tool for deployment/build logs | The live streams are SSE endpoints, not tools | `getDeploymentLogTail` / `getBuildLogTail` for recent lines, `observeLogs` to search |
+| Deployment has no `url` | It's internal-only (`internalOnly: true`) | Expected: siblings reach it at its private name; `updateDeployment` with `internalOnly: false` gives it an address again |
+| Custom domain stays `pending` | The CNAME or TXT record is missing or wrong | Compare the records from `addDeploymentDomain` with the person's DNS; `retryDeploymentDomain` after they fix it |
+| Uptime monitor down with status 401/403 | The address needs a sign-in; the server is answering | `updateUptimeMonitor` with `accept: responding` |
+| `brctl db create` refuses for want of a project | brctl 0.1.x doesn't send one | Update brctl to 0.2.0 or later; `brctl project use NAME` |
+| No tool for Dispatch or model keys | Sign-in only by design | The person uses Dispatch in the console |
 | `deleteProject`/`deleteEnvironment` refused | Live deployments are still in it | Delete or move those deployments first |
 | No PR preview environment appears | No deployment tracks the PR's repo, or the installation isn't claimed by the team | Check the Baserail comment on the PR; create a deployment from the repo first (see baserail-previews) |
