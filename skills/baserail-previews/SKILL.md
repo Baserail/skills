@@ -68,6 +68,15 @@ environment. Only clean one up by hand (`deleteDeployment` /
 `deleteEnvironment`) if the user explicitly asks you to remove a stuck
 preview whose PR is already closed.
 
+**From a CI other than GitHub's webhook** (GitLab, Buildkite, a script),
+the same preview environment can be made and removed on purpose:
+`createPreviewEnvironment(team, projectId, {deploymentId, prNumber,
+branch, repoUrl?, headSha?, prUrl?})` and `deletePreviewEnvironment`, or
+`brctl env preview-up DEPLOYMENT --pr N --branch B` and
+`brctl env preview-down DEPLOYMENT --pr N` (brctl 0.2.0 and later), or
+the GitHub Action's `target: environment` mode. Calling it again for the
+same pull request reuses the environment and builds the new head.
+
 ## Preview databases: lifecycle
 
 A preview database is the safe place to test schema changes and
