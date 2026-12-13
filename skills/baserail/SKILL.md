@@ -1,6 +1,6 @@
 ---
 name: baserail
-description: Use Baserail projects, environments, deployments, managed PostgreSQL and buckets safely via the Baserail MCP server or the brctl CLI — projects and environments (switching, layered env vars, diff and promote), deployments by image or builds from Git (web/static/worker/mcp types, custom resources, internal-only with private names, custom domains), autoscaling, the edge cache and firewall, unified logs, log patterns and traces, reading a deployment's code and opening fix PRs, alert investigations, uptime monitors, PR preview environments, databases, read-only SQL, schema/health/insights/logs/metrics, backups, restore drills and maintenance windows, schema-change proposals, preview databases, and buckets. Use whenever the user mentions Baserail, brctl, a project, environment, deployment or build, or asks to deploy, inspect, query, monitor, back up, or change one.
+description: Use Baserail projects, environments, deployments, managed PostgreSQL and buckets safely via the Baserail MCP server or the brctl CLI — projects and environments (switching, layered env vars, diff and promote), deployments by image or builds from Git (web/static/worker/mcp types, custom resources, internal-only with private names, custom domains), autoscaling, the edge cache and firewall, unified logs, log patterns and traces, reading a deployment's code and opening fix PRs, alert investigations, uptime monitors, PR preview environments, databases, read-only SQL, schema/health/insights/logs/metrics, backups, restore drills and maintenance windows, schema-change proposals, preview databases, buckets, and static websites built from Git (portfolios, docs, marketing sites). Use whenever the user mentions Baserail, brctl, a project, environment, deployment or build, or asks to deploy, inspect, query, monitor, back up, or change one.
 license: MIT
 compatibility: Requires the Baserail MCP server (https://mcp.baserail.dev) connected in the agent client, or brctl signed in with an API token. Available tools/commands are filtered by the token's scopes and limits; whether a change waits for a person depends on the token's permission mode (see Safety rules).
 ---
@@ -151,6 +151,10 @@ deployments answer at `https://<slug>.ng-abj-1.baserail.app` (e.g.
   close — see the `baserail-previews` skill. They are not preview
   *databases*, though a preview environment may provision its own
   branched database and bucket.
+- **A website with no server**: for a site that is only files after its
+  build (a portfolio, docs, a marketing site), prefer a **site** (see
+  "Static sites from Git" under Buckets) to a `static` deployment: no
+  container runs, so it costs only its storage.
 - `deleteDeployment` stops a deployment and its address goes away.
 - **Live log streams are not MCP tools**: `deploymentLogs` and
   `buildLogs` stream (SSE) and never end by themselves. Read recent
@@ -336,6 +340,30 @@ Schema changes tab.
 (MCP has no multipart-upload tools). Bucket access keys and secrets are
 never shown through MCP — create them with `brctl bucket key NAME KEY`
 locally and keep them out of transcripts.
+
+### Static sites from Git
+
+A **site** is a bucket built from a GitHub repository and served as a
+website, for a portfolio, docs or a marketing site. No server runs, so
+it costs only its storage, and a team without a card or credit can have
+3 sites.
+
+- `createSite(team, projectId, {name, repoUrl, ref?, framework?,
+  region?, environmentId?})` (`brctl site create NAME --repo URL
+  [--branch B]`) makes the bucket, turns its website on and queues the
+  first build. `name` is also the address: `https://<name>.<region web
+  host>` (the answer's `bucket.website.url`). `ref` empty: the
+  repository's default branch. `framework` is display only.
+- Every push to that branch builds it again by itself. To build now:
+  `rebuildSite(id)` (`brctl site rebuild NAME`). Follow builds with
+  `listSiteBuilds(id)` (`brctl site builds NAME`): `queued → building →
+  ready|failed`, and a failed build's `error` says why.
+- The site *is* a bucket: `getBucket` shows its `site {repoUrl, ref,
+  framework}`, a bucket custom domain puts it on the user's own domain,
+  and `deleteBucket` deletes the site (the repository is untouched).
+- Private repositories need the GitHub App linked, as for deployments.
+  A region that offers no websites refuses a site.
+- Terraform: `baserail_site`; Pulumi: `baserail.Site`.
 
 ## Safety rules
 
