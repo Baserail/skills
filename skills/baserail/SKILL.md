@@ -393,6 +393,6 @@ locally and keep them out of transcripts.
 | Real visitors get 403 after turning the firewall on | `block` caught their requests | `setDeploymentEdge` with `firewall: detect`, read the deployment's logs, then decide |
 | Code tools refuse | Code access is off for the team, or the deployment isn't built from GitHub | The person turns code access on under Team → Dispatch |
 | `openDeploymentFixPR` refused | The GitHub App lacks Contents: read and write on the repo | The person updates the app's permissions on GitHub |
-| Maintenance happened an hour off | The window is in the region's time zone, not UTC (brctl 0.3.0's `maintenance-window set` wrongly says UTC) | Read it back with `getMaintenanceWindow`: `timeZone` says which |
+| Maintenance happened an hour off | The window is in the region's time zone, not UTC (brctl 0.3.0's `maintenance-window set` wrongly said UTC; fixed in 0.3.1) | Read it back with `getMaintenanceWindow`: `timeZone` says which; update brctl to 0.3.1 or later |
 | `deleteProject`/`deleteEnvironment` refused | Live deployments are still in it | Delete or move those deployments first |
 | No PR preview environment appears | No deployment tracks the PR's repo, or the installation isn't claimed by the team | Check the Baserail comment on the PR; create a deployment from the repo first (see baserail-previews) |
