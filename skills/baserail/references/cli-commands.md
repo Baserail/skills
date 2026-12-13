@@ -59,6 +59,7 @@ takes names and works in the project and environment saved by
 | `listRegions` / `listPostgresVersions` | `brctl regions` / `brctl db versions` | — |
 | `getPendingAction` | `brctl approvals show ID` | approve/reject happen in the console |
 | `listBuckets` / bucket ops | `brctl bucket …` | uploads/keys are CLI-only by design |
+| `createSite` / `rebuildSite` / `listSiteBuilds` | `brctl site create NAME --repo URL [--branch B]` / `site rebuild NAME` / `site builds NAME` | a website built from a GitHub repository into a bucket; pushes rebuild it; brctl with site support (Baserail/cli#5) |
 | `createSandbox` / `runSandboxSQL` | `brctl sandbox` (+ `sandbox list/url/delete/keep`) | throwaway, 72h; sandbox SQL via MCP only |
 
 Never exposed via MCP (by design): connection strings/passwords,
