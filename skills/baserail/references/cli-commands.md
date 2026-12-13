@@ -19,6 +19,9 @@ takes names and works in the project and environment saved by
 | `diffEnvironments` / `promoteEnvironment` | `brctl env diff A B` / `brctl env promote A B [--dry-run]` | secrets compared, never shown |
 | `getProjectEnv` / `updateProjectEnv` / `getEnvironmentEnv` / `updateEnvironmentEnv` | `brctl project vars` / `brctl env vars` (`list`, `set K=V`, `unset K`) | env layers project < environment < deployment; scoped writes replace the layer's whole set (brctl merges for you), secrets masked |
 | `listDeployments` / `getDeployment` / `createDeployment` / `updateDeployment` / `deleteDeployment` | `brctl deploy list/show/create/update/delete` (`--internal`, `--var K=V`) | types `web`/`static`/`worker`/`mcp`; custom CPU/memory resources are all four fields or none |
+| `setDeploymentAutoscaling` / `listDeploymentScaleEvents` | `brctl deploy autoscale NAME --min N --max N [--cpu 70] [--memory 80]` (or `--off`) / `brctl deploy scale-events NAME` | brctl 0.3.0+; same price per copy; at most 10 copies and 4 GiB in all |
+| `setDeploymentEdge` / `purgeDeploymentCache` | — (console or MCP) | cache `off`/`standard`/`everything`, firewall `off`/`detect`/`block` |
+| `listDeploymentCode` / `searchDeploymentCode` / `getDeploymentCodeFile` / `openDeploymentFixPR` | — (console or MCP) | needs code access on; fix PRs go on a new branch |
 | `restartDeployment` / `rollbackDeployment` | `brctl deploy restart NAME` / `brctl deploy rollback NAME [--build ID]` | — |
 | `listBuilds` / `getBuild` / `createBuild` | `brctl deploy builds NAME` / `brctl deploy build NAME --repo URL [--wait]` | build from Git; without `deploymentId` a `deployment` spec is required and starts imageless |
 | `getDeploymentLogTail` / `getBuildLogTail` | `brctl deploy logs NAME` / `brctl deploy build-logs NAME BUILD` | recent lines; the live SSE streams aren't tools |
@@ -27,6 +30,7 @@ takes names and works in the project and environment saved by
 | `listTeamDomains` | `brctl domains` | every custom domain in the team |
 | `createPreviewEnvironment` / `deletePreviewEnvironment` | `brctl env preview-up DEPLOYMENT --pr N --branch B` / `env preview-down` | from CI other than the GitHub webhook |
 | `observeLogs` | `brctl logs [--since 1h] [--source S] [--problems]` | databases, deployments and builds in one list |
+| `observeLogPatterns` / `observeTraceStats` | — (console or MCP) | log lines grouped by wording; per-operation counts, failures, p50/p95/p99 |
 | `observeTraces` / `observeTrace` | `brctl traces` / `brctl trace ID` | OTLP traces |
 | `listUptimeMonitors` / `createUptimeMonitor` / `updateUptimeMonitor` | `brctl uptime list/create/update [--accept success\|responding\|exact]` | `responding`: any answer below 500 counts as up |
 | `listDatabases` / `getDatabase` | `brctl db list` / `db show NAME` | by name or id |
@@ -45,6 +49,8 @@ takes names and works in the project and environment saved by
 | `listProposals` / `getProposal` | `brctl db proposals NAME` / `db proposal NAME ID` | team-wide: `listTeamProposals` (MCP only) |
 | `rejectProposal` | `brctl db reject-proposal NAME ID` | approval itself is console-only |
 | `listBackups` / `backupNow` | `brctl db backups NAME` / `db backup-now NAME` | — |
+| `getMaintenanceWindow` / `setMaintenanceWindow` / `listUpcomingMaintenance` | `brctl db maintenance-window NAME [set --day D --hour H]` / `brctl db maintenance NAME` | hour in the region's time zone |
+| `listTeamAlerts` | — (console or MCP) | an alert's `investigation` is Dispatch's write-up, when the team has it on |
 | `listRestoreProofs` / `testRestore` | `brctl db restore-proofs NAME` / `db test-restore NAME` | drills |
 | `restoreDatabase` (copy) | `brctl db copy NAME NEW …` | incl. `--from-copy` |
 | preview databases (`list/get/create/deletePreview`) | `brctl db preview list/create/url/delete` | see the baserail-previews skill; PR preview *environments* are the deployments above, made by the GitHub App webhook |
@@ -58,7 +64,7 @@ takes names and works in the project and environment saved by
 Never exposed via MCP (by design): connection strings/passwords,
 bucket secrets, API-token management,
 approve/reject of pending actions or proposals, Dispatch (questions,
-threads, its actions) and the team's own model keys, GitHub App
+threads, its actions, turning alert investigations on and continuing one) and the team's own model keys, GitHub App
 linkage (claim/unlink is a signed-in console settings action), and the
 streaming deployment/build log feeds (`deploymentLogs`/`buildLogs` are
 SSE endpoints — follow status via `getDeployment`/`getBuild` and open

@@ -8,6 +8,23 @@ environments), managed PostgreSQL, and object storage — safely: through
 the Baserail MCP server or the `brctl` CLI, with human approval gates
 for anything that changes a real database or deployment.
 
+## You stay in charge
+
+The skills grant nothing. What an assistant can do is set by the token
+you approved, under **Account → API tokens**:
+
+- **Permission mode**: `manual` (every change waits for you under
+  Approvals; where a client connected by signing in starts),
+  `accept_edits` (destructive changes wait), `auto` (deletes and access
+  changes wait) or `bypass` (nothing waits; proposed SQL still does).
+- **Scopes**: look only, run read-only SQL, or ask for changes, never
+  more than your own role.
+- **Where it reaches**: one project, one environment, or particular
+  databases.
+
+An assistant can never approve its own request, and everything it asks
+for is in your team's activity log.
+
 ## Install
 
 With the [skills.sh](https://skills.sh) installer (auto-detects your
@@ -29,7 +46,7 @@ Or by hand — copy a skill directory into your agent's skills folder:
 
 | Skill | What it covers |
 | --- | --- |
-| [`baserail`](skills/baserail/SKILL.md) | Core workflow: connect (MCP or brctl), then team → project → environment → deployment (by image or Git build; `web`/`static`/`worker`/`mcp`, custom resources, layered env vars), databases, read-only SQL, schema/health/insights/logs/metrics, backups & restore drills, schema-change proposals (tried on a copy, approved by a person), buckets, token scopes and safety rules. Includes a [tool↔command map](skills/baserail/references/cli-commands.md). |
+| [`baserail`](skills/baserail/SKILL.md) | Core workflow: connect (MCP or brctl), then team → project → environment → deployment (by image or Git build; `web`/`static`/`worker`/`mcp`, custom resources, layered env vars, autoscaling, edge cache and firewall), reading code and opening fix PRs, log patterns, trace stats and alert investigations, databases, read-only SQL, schema/health/insights/logs/metrics, backups, restore drills & maintenance windows, schema-change proposals (tried on a copy, approved by a person), buckets, token scopes and safety rules. Includes a [tool↔command map](skills/baserail/references/cli-commands.md). |
 | [`baserail-previews`](skills/baserail-previews/SKILL.md) | The two PR previews, kept apart: preview *databases* (per-PR PostgreSQL copies: idempotent create by key, ready polling, preview credentials the right way, GitHub Actions setup with [`Baserail/github-action`](https://github.com/Baserail/github-action), isolation checks, expiry/sleep/cleanup) and PR preview *environments* (deployments in ephemeral environments, auto-created on PR open when a deployment tracks the repo, commented on the PR, torn down on close). |
 
 ## Prerequisites
@@ -41,8 +58,8 @@ Or by hand — copy a skill directory into your agent's skills folder:
   signed in with an API token from **Account → API tokens**.
 
 The skills only teach; they grant nothing. Tools and commands remain
-filtered by your token's scopes, and changes still wait for your
-approval in the Baserail console.
+filtered by your token's scopes and permission mode (see "You stay in
+charge" above).
 
 ## Development
 
