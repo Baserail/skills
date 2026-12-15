@@ -185,8 +185,11 @@ pick others for one command.
   `brctl deploy link NAME --database DB`.
 - **Custom domains**: `addDeploymentDomain` (`brctl deploy domain-add
   NAME DOMAIN`) answers with a CNAME target and a TXT name and value. The
-  person creates both records at their DNS provider; Baserail checks
-  every few minutes and issues a certificate once they're right.
+  person creates both records at their DNS provider: nothing is served
+  until the TXT record proves the domain is theirs. They keep it, because
+  Baserail checks it again every few hours and switches the domain off
+  after 14 days without it. The answer's `dnsRecords` say which are found,
+  and `error` and `fix` say what's wrong and what to do: pass those on.
   `retryDeploymentDomain` (`brctl deploy domain-check`) checks now, and
   `listTeamDomains` (`brctl domains`) lists every domain in the team.
   Internal-only deployments can't have one.
